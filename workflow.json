@@ -1,0 +1,434 @@
+{
+  "name": "GitHub Haftalık Rapor",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Zamanlama ve ayarlar\nHer pazartesi 09:00. Kullanıcı adı ve e-posta adresleri **Ayarlar** düğümünde.",
+        "width": 640,
+        "height": 440,
+        "color": 7
+      },
+      "id": "14dfa4fc-a40a-596d-8e09-53fb35279227",
+      "name": "Not 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. GitHub verisi\nHerkese açık repolar ve son iki haftanın commitleri. Token gerekmez.",
+        "width": 880,
+        "height": 440,
+        "color": 7
+      },
+      "id": "44d75e8a-167c-5166-bbd3-c735fc500f24",
+      "name": "Not 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Rapor ve e-posta",
+        "width": 460,
+        "height": 440,
+        "color": 7
+      },
+      "id": "7c473288-1c14-5f12-b45e-4a36ff3ace39",
+      "name": "Not 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "fb03cb94-a474-5a4c-a1b4-4d544cb447bf",
+      "name": "Her Pazartesi 09.00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "36adc823-1b29-5ed4-b31c-cead316f219b",
+              "name": "githubKullanici",
+              "value": "cananerva",
+              "type": "string"
+            },
+            {
+              "id": "bf96a9e6-0fa6-538a-a3d5-db365c369ae2",
+              "name": "gonderenEposta",
+              "value": "gonderen@example.com",
+              "type": "string"
+            },
+            {
+              "id": "ef3b7793-0dcc-5888-8d4d-0ccfa556e5bf",
+              "name": "aliciEposta",
+              "value": "alici@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "d9309055-e974-527f-8416-49d58ef0d364",
+      "name": "Ayarlar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f64096fd-5cc7-5c3e-b816-4db9b9a1cb75",
+              "name": "haftaBasi",
+              "value": "={{ $now.startOf('week').minus({ weeks: 1 }).toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "172a50ef-b309-545d-b72f-fb3f57658687",
+              "name": "haftaSonu",
+              "value": "={{ $now.startOf('week').toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "b9f9a148-802b-587d-b4a8-6c090f26b814",
+              "name": "oncekiHaftaBasi",
+              "value": "={{ $now.startOf('week').minus({ weeks: 2 }).toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "6c2e4e61-03de-5e54-b216-6ce30dcb6f62",
+      "name": "Tarih Aralığı",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        420,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/users/{{ $('Ayarlar').first().json.githubKullanici }}/repos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "type",
+              "value": "owner"
+            },
+            {
+              "name": "sort",
+              "value": "pushed"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "fcd0ea25-ad80-5678-a6ed-9cd430831bb9",
+      "name": "Repoları Al",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        640,
+        140
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Yalnizca rapor araliginda (son iki tam hafta) push almis repolar sorgulanir.\nconst { oncekiHaftaBasi } = $('Tarih Aralığı').first().json;\nconst repolar = $input.all()\n  .map(({ json }) => json)\n  .filter((r) => r.full_name && new Date(r.pushed_at) >= new Date(oncekiHaftaBasi))\n  .map((r) => ({ json: { repoVar: true, tamAd: r.full_name } }));\n\nreturn repolar.length ? repolar : [{ json: { repoVar: false } }];"
+      },
+      "id": "68927cd2-9a80-5a0d-ac4b-b28cf2970bf9",
+      "name": "Güncel Repoları Seç",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "523f8a17-052d-59a2-b8df-d512083df664",
+              "leftValue": "={{ $json.repoVar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4fda8749-ff41-539e-ad7a-28f4c7acf597",
+      "name": "Güncel Repo Var mı?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1080,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $json.tamAd }}/commits",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "author",
+              "value": "={{ $('Ayarlar').first().json.githubKullanici }}"
+            },
+            {
+              "name": "since",
+              "value": "={{ $('Tarih Aralığı').first().json.oncekiHaftaBasi }}"
+            },
+            {
+              "name": "until",
+              "value": "={{ $('Tarih Aralığı').first().json.haftaSonu }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "7a6eb9a4-8d50-54ee-973d-a7786c6215b4",
+      "name": "Commitleri Al",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        60
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const { githubKullanici } = $('Ayarlar').first().json;\nconst { haftaBasi, haftaSonu } = $('Tarih Aralığı').first().json;\nconst bas = DateTime.fromISO(haftaBasi, { setZone: true });\nconst son = DateTime.fromISO(haftaSonu, { setZone: true });\nconst kacis = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n\nconst girdiler = $input.all().map(({ json }) => json);\nconst okunamayan = girdiler.filter((g) => g.error).length;\nconst commitler = girdiler\n  .filter((g) => g.sha && g.commit)\n  .map((g) => ({\n    repo: g.url.split('/repos/')[1].split('/commits/')[0],\n    zaman: DateTime.fromISO(g.commit.committer.date).setZone(bas.zone),\n    mesaj: g.commit.message.split('\\n')[0],\n    adres: g.html_url,\n  }));\n\nconst buHafta = commitler.filter((c) => c.zaman >= bas && c.zaman < son).sort((a, b) => b.zaman - a.zaman);\nconst gecenHafta = commitler.filter((c) => c.zaman < bas).length;\nconst fark = buHafta.length - gecenHafta;\n\nconst say = (liste, anahtar) => liste.reduce((t, c) => ({ ...t, [anahtar(c)]: (t[anahtar(c)] ?? 0) + 1 }), {});\nconst repoSayim = Object.entries(say(buHafta, (c) => c.repo)).sort((a, b) => b[1] - a[1]);\nconst gunSayim = say(buHafta, (c) => c.zaman.toISODate());\nconst gunler = [...Array(7)].map((_, i) => {\n  const gun = bas.plus({ days: i });\n  return { ad: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'][i], sayi: gunSayim[gun.toISODate()] ?? 0 };\n});\nconst enCok = Math.max(1, ...gunler.map((g) => g.sayi));\n\n// Repo basina tek sayfa (100 commit) okunur; sinira ulasildiysa rapor bunu belirtir.\nconst uyarilar = [];\nif (okunamayan) uyarilar.push(`${okunamayan} repo okunamadı, sayılar eksik olabilir.`);\nconst dolu = Object.entries(say(commitler, (c) => c.repo)).filter(([, n]) => n >= 100).map(([r]) => r);\nif (dolu.length) uyarilar.push(`100 commit sınırına ulaşan repo: ${dolu.join(', ')}. Sayılar eksik olabilir.`);\n\nconst aralik = `${bas.toFormat('dd.MM.yyyy')} - ${son.minus({ days: 1 }).toFormat('dd.MM.yyyy')}`;\nconst farkMetni = fark === 0 ? 'önceki haftayla aynı' : `önceki haftadan ${Math.abs(fark)} ${fark > 0 ? 'fazla' : 'az'}`;\nconst td = 'style=\"padding:6px 10px;border-bottom:1px solid #e5e7eb\"';\n\nconst html = `\n<div style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937\">\n  <h2 style=\"margin-bottom:4px\">GitHub haftalık raporu: ${kacis(githubKullanici)}</h2>\n  <p style=\"color:#6b7280;margin-top:0\">${aralik}</p>\n  ${uyarilar.map((u) => `<p style=\"background:#fef3c7;padding:8px 12px\">${kacis(u)}</p>`).join('')}\n  <p style=\"font-size:18px\"><b>${buHafta.length} commit</b>, ${repoSayim.length} repo (${farkMetni})</p>\n  <h3>Günlere göre</h3>\n  <table cellspacing=\"0\" style=\"width:100%\">${gunler.map((g) => `\n    <tr><td style=\"width:40px\">${g.ad}</td><td><div style=\"background:#2563eb;height:12px;width:${Math.round((g.sayi / enCok) * 100)}%\"></div></td><td style=\"width:30px;text-align:right\">${g.sayi}</td></tr>`).join('')}\n  </table>\n  ${buHafta.length ? `\n  <h3>Repolara göre</h3>\n  <table cellspacing=\"0\" style=\"width:100%\">${repoSayim.map(([r, n]) => `<tr><td ${td}>${kacis(r)}</td><td ${td} align=\"right\">${n}</td></tr>`).join('')}</table>\n  <h3>Son commitler</h3>\n  <ul>${buHafta.slice(0, 10).map((c) => `<li><a href=\"${kacis(c.adres)}\">${kacis(c.mesaj)}</a> (${kacis(c.repo.split('/')[1])})</li>`).join('')}</ul>` : '<p>Bu hafta herkese açık repolarda commit yok.</p>'}\n</div>`;\n\nreturn [{ json: { konu: `GitHub haftalık raporu: ${buHafta.length} commit (${aralik})`, html, toplam: buHafta.length, gecenHafta, okunamayan } }];"
+      },
+      "id": "0cc51314-5ea5-5a62-ac3b-3f8a7d7bae95",
+      "name": "Raporu Oluştur",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Ayarlar').first().json.gonderenEposta }}",
+        "toEmail": "={{ $('Ayarlar').first().json.aliciEposta }}",
+        "subject": "={{ $json.konu }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1848a9c2-f201-5aa8-86c9-0c835544e0cd",
+      "name": "E-posta Gönder",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1760,
+        140
+      ],
+      "webhookId": "1b580761-0486-5e42-9073-3170fa3c8c6a"
+    }
+  ],
+  "connections": {
+    "Her Pazartesi 09.00": {
+      "main": [
+        [
+          {
+            "node": "Ayarlar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ayarlar": {
+      "main": [
+        [
+          {
+            "node": "Tarih Aralığı",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tarih Aralığı": {
+      "main": [
+        [
+          {
+            "node": "Repoları Al",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repoları Al": {
+      "main": [
+        [
+          {
+            "node": "Güncel Repoları Seç",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Güncel Repoları Seç": {
+      "main": [
+        [
+          {
+            "node": "Güncel Repo Var mı?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Güncel Repo Var mı?": {
+      "main": [
+        [
+          {
+            "node": "Commitleri Al",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Raporu Oluştur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Commitleri Al": {
+      "main": [
+        [
+          {
+            "node": "Raporu Oluştur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Raporu Oluştur": {
+      "main": [
+        [
+          {
+            "node": "E-posta Gönder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul"
+  },
+  "active": false
+}
